@@ -392,6 +392,23 @@ const ANSWER_FIXES = [
     ]],
     // 일부 문항만: [문항 번호 => 정답] — 지금 정답을 가져와 그 문항만 바꿔 새로 등록
     ['answer-fix-academic20-reading-q12-v1', 'ACADEMIC20', 'Reading', [12 => 'A // C']],   // 둘 중 하나면 정답 (예전 "A , C" 는 둘 다 써야 정답)
+    // SET 21 정답지대로. Listening 25-27 은 순서 무관 (B, D, G) — 끌어다 놓기라 같은 글자를 두 칸에 못 넣음
+    ['answer-fix-academic21-listening-v1', 'ACADEMIC21', 'Listening', [
+        'weekend trips', 'competitions', '125', 'Club secretary', 'twice a month // twice per month', 'spring', 'weekly',
+        'equipment', 'magazine', 'exhibition',
+        'G', 'F', 'C', 'B', 'A', 'B', 'A', 'C', 'E', 'D',
+        'March 25 // March 25th', 'older workers', 'a senior lecturer // senior lecturer', 'timetable',
+        'B // D // G', 'B // D // G', 'B // D // G', 'B', 'C', 'A',
+        'C', 'B', 'C', 'A', 'A', 'profit margin', 'retail', 'vouchers', 'clients', 'full-page // full page',
+    ]],
+    ['answer-fix-academic21-reading-v1', 'ACADEMIC21', 'Reading', [
+        'FALSE', 'TRUE', 'TRUE', 'NOT GIVEN', 'NOT GIVEN', 'TRUE', 'TRUE', 'food labels', 'vegetable oil // vegetable oils',
+        'heart disease // cardiovascular disease',
+        'Department of Health', 'biscuits and crisps // crisps and biscuits', 'the USA // USA',
+        'D', 'F', 'B', 'A', 'E', 'C', 'molecules', 'cell walls // structural component',
+        'ferment', 'switchgrass', 'corn', 'environmentally', 'C', 'C', 'D', 'E', 'B',
+        'D', 'A', 'C', 'E', 'G', 'B', 'I', 'C', 'H', 'F',
+    ]],
 ];
 
 function apply_answer_fixes_once(): void
