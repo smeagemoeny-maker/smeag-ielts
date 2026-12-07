@@ -409,6 +409,11 @@ const ANSWER_FIXES = [
         'ferment', 'switchgrass', 'corn', 'environmentally', 'C', 'C', 'D', 'E', 'B',
         'D', 'A', 'C', 'E', 'G', 'B', 'I', 'C', 'H', 'F',
     ]],
+    // SET 22 Listening: 8 영국·미국 철자 모두 ("Round Theatre [er]" 꼴은 채점이 못 읽음), 18 £ 없이 (문제지 빈칸 앞에 £ 표시)
+    ['answer-fix-academic22-listening-q8-q18-v1', 'ACADEMIC22', 'Listening', [
+        8 => 'Round Theatre // Round Theater',
+        18 => '1.50 // £1.50',
+    ]],
 ];
 
 function apply_answer_fixes_once(): void
