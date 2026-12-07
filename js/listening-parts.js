@@ -138,7 +138,14 @@
       }).join('') + '<button type="button" class="lp-submit" data-submit title="Submit your answers">Submit</button>';
       // 문제지 안의 현재 문항 번호에 테두리 (id="question-N" 이 있는 문제지)
       root.querySelectorAll('.lp-qnum-cur').forEach(el => el.classList.remove('lp-qnum-cur'));
-      const qEl = document.getElementById('question-' + curQ);
+      let qEl = document.getElementById('question-' + curQ);
+      // id 가 번호가 아니라 보기 묶음(라디오 TRUE/FALSE/NOT GIVEN 등)에 붙은 문제지 (ACADEMIC22 Reading 27-40)
+      //   → 묶음에 테두리를 두면 inline-block 이 되어 보기가 문항 글 옆으로 올라감. 앞쪽의 굵은 번호(<b>37</b>)에 대신 표시
+      if (qEl && qEl.querySelector('input,select,textarea')) {
+        let p = qEl.previousElementSibling;
+        while (p && !(/^(B|STRONG)$/.test(p.tagName) && p.textContent.trim() === String(curQ))) p = p.previousElementSibling;
+        qEl = p;
+      }
       if (qEl && root.contains(qEl)) qEl.classList.add('lp-qnum-cur');
       const i = qs.indexOf(curQ);
       arrows.querySelector('[data-step="-1"]').disabled = i <= 0;
