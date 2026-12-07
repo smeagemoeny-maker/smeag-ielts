@@ -273,6 +273,7 @@
       + '.mt-title{text-align:center;font-weight:700;margin-bottom:8px}'
       + '.mt-items{display:flex;flex-direction:column;gap:5px;min-height:30px}'
       + '.mt-words .mt-items{flex-direction:row;flex-wrap:wrap}'
+      + '.mt-items.mt-cols{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px}'
       + '.mt-chip{display:flex;gap:8px;align-items:baseline;padding:5px 10px;border:1px solid #8a8a8a;border-radius:3px;background:#fff;cursor:grab;user-select:none;line-height:1.35;color:#000}'
       + '.mt-chip:hover{border-color:#1a5bb8;background:#f3f7fd}'
       + '.mt-chip b{min-width:16px;font-weight:700}'
@@ -287,7 +288,11 @@
       + '.mt-zone.mt-cur{border-color:#1a5bb8}'
       + '.mt-zone .mt-chip{flex:1;border:0;padding:3px 4px;background:none;font-weight:400}'
       + '.mt-zone .mt-x{border:0;background:none;color:#888;font-size:16px;line-height:1;cursor:pointer;padding:0 4px}'
-      + '.mt-zone .mt-x:hover{color:#c00}';
+      + '.mt-zone .mt-x:hover{color:#c00}'
+      // 그림 속 칸: 그림 기준 % 자리에 겹침 (숨은 입력칸은 diagram-wrap 의 폭 규칙보다 우선해서 크기 0)
+      + '.legacy-content .diagram-wrap input.mt-input[type=text]{position:absolute!important;width:0!important;min-width:0!important;height:0!important}'
+      + '.mt-zone.mt-onpic{position:absolute;z-index:1;box-sizing:border-box;width:var(--w,16%);min-width:0;margin:0;transform:translateY(-50%);line-height:1.2;font-size:14px}'
+      + '.mt-zone.mt-onpic .mt-chip{gap:5px;padding:2px}';
     document.head.appendChild(st);
   }
 
@@ -304,12 +309,23 @@
     box.after(list);
     box.style.display = 'none';
     const itemsEl = list.querySelector('.mt-items');
+    // 문제지 상자에 data-cols="3" 이 있으면 보기를 여러 칸으로 (ACADEMIC22 Reading 7-13: A–R 18개를 원래 그림처럼 3칸)
+    const cols = parseInt(box.dataset.cols || box.querySelector('[data-cols]')?.dataset.cols, 10);
+    if (cols > 1) { itemsEl.classList.add('mt-cols'); itemsEl.style.setProperty('--cols', cols); }
 
     const zones = inputs.map(inp => {
       const z = document.createElement('span');
       z.className = 'mt-zone mt-empty';
       z.dataset.q = qn(inp);
       inp.after(z);
+      // 그림 속 빈칸 (diagram-wrap): 놓는 칸을 입력칸 자리(left/top/--w)에 그대로 겹쳐 놓음 (ACADEMIC22·GENERAL22 Listening 11-15)
+      if (inp.closest('.diagram-wrap')) {
+        z.classList.add('mt-onpic');
+        z.style.left = inp.style.left;
+        z.style.top = inp.style.top;
+        const w = inp.style.getPropertyValue('--w');
+        if (w) z.style.setProperty('--w', w);
+      }
       inp.classList.add('mt-input');
       inp.readOnly = true;
       inp.tabIndex = -1;
@@ -327,7 +343,8 @@
       zones.forEach(z => { const k = val(z); if (count.has(k)) left.set(k, (left.get(k) || 0) + 1); });
       itemsEl.innerHTML = items.map((it, i) => {
         const k = key(it.value);
-        if (!reuse && left.get(k) > 0) { left.set(k, left.get(k) - 1); return ''; }   // 칸에 놓인 만큼 목록에서 뺌
+        // 칸에 놓인 만큼 목록에서 뺌 (여러 칸 배치면 빈자리를 남겨 다른 보기 자리가 밀리지 않게)
+        if (!reuse && left.get(k) > 0) { left.set(k, left.get(k) - 1); return cols > 1 ? '<span class="mt-gap"></span>' : ''; }
         return chip(i);
       }).join('');
       zones.forEach(z => {
@@ -419,7 +436,7 @@
   //   첫 빈칸이 있는 줄의 시작(앞의 <br>·블록 다음)을 찾아 그 앞에 넣음. 표 안이면 표 앞에
   function addHint(first) {
     if (!first || !first.parentNode) return;
-    let at = first.closest('table') || first;
+    let at = first.closest('table') || first.closest('.diagram-wrap') || first;   // 그림 속 칸이면 그림 앞에 (안에 넣으면 칸 자리가 밀림)
     if (at === first) {
       const BLOCK = /^(BR|DIV|P|TABLE|UL|OL|LI|H\d|CENTER)$/;
       while (at.previousSibling && !(at.previousSibling.nodeType === 1 && BLOCK.test(at.previousSibling.tagName))) at = at.previousSibling;
