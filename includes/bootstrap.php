@@ -414,6 +414,8 @@ const ANSWER_FIXES = [
         8 => 'Round Theatre // Round Theater',
         18 => '1.50 // £1.50',
     ]],
+    // 18 정답은 £ 없이 숫자만 (£ 는 문제지 빈칸 앞에 이미 있음) — 위 v1 이 이미 돌았어도 다시 고치도록 새 표시
+    ['answer-fix-academic22-listening-q18-v2', 'ACADEMIC22', 'Listening', [18 => '1.50']],
 ];
 
 function apply_answer_fixes_once(): void
