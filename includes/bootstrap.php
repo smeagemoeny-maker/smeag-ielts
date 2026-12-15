@@ -256,6 +256,9 @@ function answer_pick_count(string $key): int
 function answer_alternatives(string $key): array
 {
     $key = preg_replace('/\(?\s*\b(in\s+)?any\s+(order|two|2|three|3)\b\s*\)?/iu', '', $key);
+    // '\/' = 글자 그대로의 '/' (work\/life balance → "work/life balance" 만 정답, "work balance"·"life balance" 로 펼치지 않음)
+    $LIT = "\u{E000}";
+    $key = str_replace('\\/', $LIT, $key);
     $out = [];
     foreach (preg_split('#\s*//\s*|\s+/\s+#u', $key) as $alt) {
         $alt = trim($alt);
@@ -277,6 +280,7 @@ function answer_alternatives(string $key): array
             if (str_contains($v, '(')) $out[] = trim(preg_replace('/\s*\([^)]*\)\s*/u', ' ', $v));
         }
     }
+    $out = array_map(fn($a) => str_replace($LIT, '/', $a), $out);
     return array_values(array_unique(array_filter($out, fn($a) => answer_canon($a) !== '')));
 }
 
@@ -284,8 +288,13 @@ function is_correct(?string $given, ?string $key): bool
 {
     $given = (string)$given;
     if (normalize_answer($given) === '' || $key === null || trim($key) === '') return false;
+    // 정답 칸 맨 앞 '=' → 적힌 답(// 로 나눈 것)과 같을 때만 정답. 순서 바꾸기·"," "&" 나누기 허용 안 함
+    //   예: "= networks and relationships // relationships and networks"
+    $exact = (bool)preg_match('/^\s*=/u', $key);
+    if ($exact) $key = preg_replace('/^\s*=\s*/u', '', $key);
     $alts = answer_alternatives($key);
     $canonAlts = array_map('answer_canon', $alts);
+    if ($exact) return in_array(answer_canon($given), $canonAlts, true);
     // 답 여러 개 문항 (q30[] → "a,b"): 순서 무관, "," / "and" / "&" 구분 모두 허용
     $split = fn(string $s): array => array_values(array_filter(
         preg_split('/\s*[,&]\s*|\s+and\s+/iu', $s), fn($x) => answer_canon($x) !== ''));
