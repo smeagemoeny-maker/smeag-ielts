@@ -159,6 +159,7 @@ if ($section === 'listening') {
 </form>
 <script src="<?= $base ?>js/listening-parts.js"></script>
 <script src="<?= $base ?>js/reading-matching.js"></script>
+<script src="<?= $base ?>js/map-drop.js"></script>
 <script src="<?= $base ?>js/local-audio.js"></script>
 <script src="<?= $base ?>js/exam-audio.js"></script>
 <script src="<?= $base ?>js/exam-tools.js"></script>
@@ -170,6 +171,8 @@ function submitNow() { form.submit(); }
 const tools = ExamTools.mount({ form: form, top: document.querySelector(".lp-top"), key: <?= json_encode($me['id'] . ':' . $setName . ':' . $section . ':' . $_SESSION[$sessKey]) ?>, beforeSend: function () { examSave.clear(); } });
 // 상자 속 보기(A–G)에서 골라 쓰는 맞추기 문제 → 보기를 번호 옆 칸으로 끌어다 놓기 (Part 나누기보다 먼저)
 ReadingMatching.init(document.getElementById("exam-content"), { listening: true });
+// 지도 이름 붙이기 (Label the map) → 장소 카드를 그림 속 글자 옆 칸으로 끌어다 놓기
+MapDrop.init(document.getElementById("exam-content"));
 ListeningParts.init({
   root: document.getElementById("exam-content"),
   header: document.getElementById("part-head"),

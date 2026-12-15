@@ -124,21 +124,31 @@
 <div>
 <h2 style="font-size:24px;"><b>QUESTIONS 16-20</b></h2>
 <p>Label the map below.<br/>
-                                Write the correct letter <b>A-G</b> next to questions <b>16-20</b>
+                                Drag each place to the correct letter, <b>A-G</b>, on the map for questions <b>16-20</b>.
 </p>
 </div>
 <br/>
-<img src="images/map.png" style="width:700px; height:auto;;max-width:100%;height:auto"/>
-<br/><br/>
-<b>16</b> bus stop    <input autocomplete="off" class="border border-purple-300 rounded px-3 py-2 w-full bg-white text-gray-800" name="q16" placeholder="(16)" style="width:150px; border:0; border-bottom:1px solid #000; text-align:center;" type="text"/><br/>
-<div style="height:5px;"></div>
-<b>17</b> train station    <input autocomplete="off" class="border border-purple-300 rounded px-3 py-2 w-full bg-white text-gray-800" name="q17" placeholder="(17)" style="width:150px; border:0; border-bottom:1px solid #000; text-align:center;" type="text"/><br/>
-<div style="height:5px;"></div>
-<b>18</b> tube entrance    <input autocomplete="off" class="border border-purple-300 rounded px-3 py-2 w-full bg-white text-gray-800" name="q18" placeholder="(18)" style="width:150px; border:0; border-bottom:1px solid #000; text-align:center;" type="text"/><br/>
-<div style="height:5px;"></div>
-<b>19</b> transport ticket office    <input autocomplete="off" class="border border-purple-300 rounded px-3 py-2 w-full bg-white text-gray-800" name="q19" placeholder="(19)" style="width:150px; border:0; border-bottom:1px solid #000; text-align:center;" type="text"/><br/>
-<div style="height:5px;"></div>
-<b>20</b> taxi rank    <input autocomplete="off" class="border border-purple-300 rounded px-3 py-2 w-full bg-white text-gray-800" name="q20" placeholder="(20)" style="width:150px; border:0; border-bottom:1px solid #000; text-align:center;" type="text"/>
+<!-- 지도 이름 붙이기: 장소 카드를 글자 옆 칸으로 끌어다 놓기 (js/map-drop.js). 칸 left/top = 그림 기준 %, top 은 칸 세로 가운데, --w = 칸 폭 -->
+<div class="map-drop">
+<div class="diagram-wrap" style="width:1000px">
+<img alt="Map" src="images/map.png" style="width:100%"/>
+<span class="map-spot" data-v="A" style="left:82.5%;top:33%;--w:15%"></span>
+<span class="map-spot" data-v="B" style="left:80.5%;top:91.5%;--w:17.5%"></span>
+<span class="map-spot" data-v="C" style="left:85.3%;top:17.5%;--w:12.5%"></span>
+<span class="map-spot" data-v="D" style="left:36%;top:41%;--w:15.5%"></span>
+<span class="map-spot" data-v="E" style="left:36.2%;top:75%;--w:13.2%"></span>
+<span class="map-spot" data-v="F" style="left:1.5%;top:87.5%;--w:17%"></span>
+<span class="map-spot" data-v="G" style="left:2%;top:28%;--w:14.5%"></span>
+</div>
+<div class="dd-hint" style="margin:8px 0 6px;color:#1a5bb8;font-style:italic;font-weight:600">Move your answer into the gap.</div>
+<div class="map-items">
+<div class="map-item"><b>16</b> bus stop <input autocomplete="off" name="q16" type="text"/></div>
+<div class="map-item"><b>17</b> train station <input autocomplete="off" name="q17" type="text"/></div>
+<div class="map-item"><b>18</b> tube entrance <input autocomplete="off" name="q18" type="text"/></div>
+<div class="map-item"><b>19</b> transport ticket office <input autocomplete="off" name="q19" type="text"/></div>
+<div class="map-item"><b>20</b> taxi rank <input autocomplete="off" name="q20" type="text"/></div>
+</div>
+</div>
 </div>
 <div class="question mb-6">
 <div>
@@ -146,7 +156,7 @@
 <br/>
 <h2 style="font-size:20px;"><b>Questions 21-23</b></h2>
 <p>What is the advantage of each course?<br/>
-                                Choose <b>THREE</b> answers from the box and write the correct letter <b>A-E</b> next to
+                                Choose <b>THREE</b> answers from the box and move the correct letter <b>A-E</b> next to
                                 Questions
                                 21-23.
                             </p>
