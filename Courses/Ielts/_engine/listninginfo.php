@@ -24,7 +24,7 @@ tw_head('Listening Test Instructions');
           <li>This is an <strong class="text-purple-600">Individual Skill Test</strong>: only the Listening section is taken.</li>
 <?php endif; ?>
 <?php if ($isOfficial): ?>
-          <li>This is an <strong class="text-purple-600">Official Test Practice</strong>: take Listening, Reading and Writing in one go, like the real test. When you finish Writing, your Writing is scored by AI and you get band scores for each section and an overall band.</li>
+          <li>This is an <strong class="text-purple-600">Official Test Practice</strong>: take Listening, Reading, Writing and Speaking in one go, like the real test. Your Writing and Speaking are scored by AI with the official IELTS band descriptors, and you get a band score for each skill and an overall band.</li>
 <?php endif; ?>
           <li>If the computer shuts down (e.g. a power cut), log in again and click <strong class="text-purple-600">Resume Test</strong> on the home page. Your answers are kept and the audio continues from where it stopped.</li>
           <li>Test your audio volume below before starting.</li>

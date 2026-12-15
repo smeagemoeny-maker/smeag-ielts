@@ -97,8 +97,11 @@ function ielts_round(float $x): float
     return round($x * 2 + 1e-9) / 2;
 }
 
-/** [listening, reading, writing, overall] 밴드 (없으면 null) */
-function official_bands(array $row): array
+/**
+ * [listening, reading, writing, speaking, overall] 밴드 (없으면 null)
+ * $speaking: 이 응시의 Speaking (speaking_for_official). null = Speaking 을 건너뜀 → Overall 은 L·R·W 평균
+ */
+function official_bands(array $row, ?array $speaking = null): array
 {
     $general = str_contains($row['test_type'], 'GENERAL');
     $l = raw_to_band($row['listening_raw'] === null ? null : (int)$row['listening_raw'], BAND_LISTENING);
@@ -107,8 +110,13 @@ function official_bands(array $row): array
     if ($row['task1_band'] !== null && $row['task2_band'] !== null) {
         $w = ielts_round(((float)$row['task1_band'] + 2 * (float)$row['task2_band']) / 3);   // Task 2 가 두 배
     }
-    $o = ($l !== null && $r !== null && $w !== null) ? ielts_round(($l + $r + $w) / 3) : null;
-    return [$l, $r, $w, $o];
+    $s = $speaking && $speaking['band'] !== null ? (float)$speaking['band'] : null;
+    $o = null;
+    if ($l !== null && $r !== null && $w !== null) {
+        if (!$speaking) $o = ielts_round(($l + $r + $w) / 3);
+        elseif ($s !== null) $o = ielts_round(($l + $r + $w + $s) / 4);   // Speaking 채점이 끝나야 Overall
+    }
+    return [$l, $r, $w, $s, $o];
 }
 
 function band_text(?float $b): string
@@ -145,7 +153,8 @@ function writing_prompt(string $testType, string $setLabel, int $task): array
 
 // ---------- AI 채점 ----------
 const OFFICIAL_SYSTEM = <<<'TXT'
-You are an experienced IELTS Writing examiner. Score one candidate response exactly as a certified examiner would, using the public IELTS Writing band descriptors.
+You are an experienced IELTS Writing examiner. Score one candidate response exactly as a certified examiner would, using the official public IELTS Writing band descriptors given below in <band_descriptors>.
+For each criterion, read the descriptors and choose the band whose description best fits the response as a whole (best fit, not the single strongest feature). Base every band and every comment on those descriptors.
 
 Score four criteria, each as a whole band from 0 to 9:
 - task: Task Achievement (Task 1) or Task Response (Task 2)
@@ -200,6 +209,14 @@ function criterion_label(string $key, int $task): string
     return $key === 'task' ? ($task === 1 ? 'Task Achievement' : 'Task Response') : OFFICIAL_CRITERIA[$key];
 }
 
+/** IELTS 공식 공개 채점 기준표 (includes/descriptors/*.txt — writing_task1 · writing_task2 · speaking) */
+function official_descriptors(string $name): string
+{
+    $text = @file_get_contents(__DIR__ . "/descriptors/$name.txt");
+    if ($text === false) throw new RuntimeException("Band descriptors are missing on the server ($name).");
+    return $text;
+}
+
 /**
  * Task 하나 채점 → ['band' => float, 'result' => array]. 실패하면 RuntimeException (화면에 보여 줄 문장)
  */
@@ -231,6 +248,8 @@ function official_score_task(array $row, int $task): array
         . 'Minimum length: ' . OFFICIAL_MIN_WORDS[$task] . " words. The response has $words words.\n\n"
         . "<question>\n" . ($prompt['text'] !== '' ? $prompt['text'] : '(question text unavailable)') . "\n</question>\n\n"
         . "<response>\n$answer\n</response>"];
+    // 공식 채점 기준표 (Task 1 / Task 2 따로) 를 system 에 같이 넣음
+    $system = OFFICIAL_SYSTEM . "\n\n<band_descriptors>\n" . official_descriptors("writing_task$task") . "</band_descriptors>";
 
     try {
         // ANTHROPIC_API_KEY (서버 환경변수). Vercel 함수는 60초에 끊기므로 55초 안에 끝나지 않으면 실패 → 학생이 "Try again"
@@ -242,7 +261,7 @@ function official_score_task(array $row, int $task): array
         $msg = $client->beta->messages->create(
             model: OFFICIAL_MODEL,
             maxTokens: 16000,
-            system: OFFICIAL_SYSTEM,
+            system: $system,
             messages: [['role' => 'user', 'content' => $content]],
             outputConfig: ['effort' => 'medium', 'format' => ['type' => 'json_schema', 'schema' => OFFICIAL_SCHEMA]],
             betas: ['server-side-fallback-2026-07-01'],

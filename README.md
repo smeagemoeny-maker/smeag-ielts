@@ -37,7 +37,7 @@ Supabase 테이블에는 RLS 를 켜 두어 공개 API 키로는 읽을 수 없�
 ## Official Test Practice (AI 채점)
 
 학생 메뉴 **Official Test Practice** (`student/official.php`): 세트를 고르면 Listening → Reading → Writing 을 한 번에 보고,
-Writing 제출 뒤 `student/official_result.php` 에서 영역별 밴드 + Overall(L·R·W 평균, Speaking 없음)을 보여 줌.
+Writing → Speaking 뒤 `student/official_result.php` 에서 영역별 밴드 + Overall (4개 영역 평균, Speaking 을 건너뛰면 L·R·W 평균)을 보여 줌.
 
 - Listening · Reading: 정답표 채점(0-40) → 밴드 환산 (`includes/official.php` 의 환산표)
 - Writing: Claude API(`claude-opus-5-5`)가 Task 1 · Task 2 를 IELTS 4개 기준(TA/TR · CC · LR · GRA)으로 채점 + 피드백. Task 1 그래프 그림도 같이 보냄
@@ -45,6 +45,11 @@ Writing 제출 뒤 `student/official_result.php` 에서 영역별 밴드 + Overa
 - 필요한 것: `composer install` (anthropic-ai/sdk) + 환경변수 `ANTHROPIC_API_KEY` (Vercel: Settings → Environment Variables, Production·Preview). Vercel 은 `composer.json` 을 보고 배포 때 자동 설치
 - 없으면 결과 화면에 "AI scoring is not set up" 이 뜨고 L·R 밴드만 나옴 (Writing 은 나중에 "Try again")
 - **지금은 잠겨 있음**: 메뉴를 누르면 비밀번호 화면 (로그인 세션 동안 한 번만 입력). 비밀번호는 SHA-256 으로만 저장 (`includes/official.php` 의 `OFFICIAL_PASSWORD_SHA256`). 잠금 해제: `OFFICIAL_LOCKED = false`
+- 채점 기준: IELTS 공식 공개 Band Descriptors (`includes/descriptors/` — writing_task1 · writing_task2 · speaking) 를 그대로 AI 에 줌
+- **Speaking** (`student/speaking.php`, `includes/speaking.php`): Official Test 의 4번째 영역 (Writing 다음, 건너뛸 수 있음) + Individual Skill Test 의 SPEAKING. 질문은 `includes/speaking_bank.php` (세트 1-30, ACADEMIC N · GENERAL N 공통, 새로 쓴 문제 — 고쳐도 됨)
+  - 마이크로 답 → 브라우저(Chrome · Edge)가 글로 바꿈 → AI 가 Fluency · Lexical · Grammar 채점. 소리는 직접 듣지 못해 Pronunciation 은 인식 신뢰도로 "추정"
+  - 녹음은 `speaking_audio` 테이블에 저장 (답 1개 최대 3MB, 결과 화면에서 재생). 응시 · 결과는 `speaking_attempts`
+  - Individual Skill Test 의 Speaking 도 같은 비밀번호로 잠겨 있음 (AI 비용)
 
 ## 레거시 데이터 이관 (원본 MySQL `smeag_etest` → Supabase)
 

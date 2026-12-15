@@ -1,7 +1,9 @@
 <?php
-// Individual Skill Test — IELTS Academic / General 에서 한 영역(Listening · Reading · Writing)만 골라 응시
+// Individual Skill Test — IELTS Academic / General 에서 한 영역(Listening · Reading · Writing · Speaking)만 골라 응시
+//   Speaking: student/speaking.php (AI 채점, includes/speaking.php) — Official Test Practice 와 같이 잠금
 //   세트를 누르면 그 영역 안내 페이지를 ?single=1 로 엶 → 제출하면 다음 영역으로 넘어가지 않고 끝 화면 (Courses/Ielts/_engine/context.php)
 require_once __DIR__ . '/../includes/student_layout.php';
+require_once __DIR__ . '/../includes/speaking.php';
 $me = require_student();
 
 const SKILL_MODULES = ['academic' => ['ACADEMIC', 'IELTS ACADEMIC'], 'general' => ['GENERAL', 'IELTS GENERAL']];
@@ -9,6 +11,7 @@ const SKILLS = [
     'listening' => ['fa-solid fa-headphones', 'listninginfo.php', 'About 30 minutes (length of the audio)'],
     'reading'   => ['fa-solid fa-book-open-reader', 'readinginfo.php', '60 minutes · 3 passages · 40 questions'],
     'writing'   => ['fa-solid fa-pen', 'writinginfo.php', '60 minutes · Task 1 + Task 2'],
+    'speaking'  => ['fa-solid fa-microphone', '', '11-14 minutes · AI band score'],
 ];
 
 $kind = isset(SKILL_MODULES[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
@@ -18,6 +21,11 @@ $skill = isset(SKILLS[$_GET['skill'] ?? '']) ? $_GET['skill'] : '';
 $taken = [];
 if ($kind && $skill) {
     [$prefix, $testType] = SKILL_MODULES[$kind];
+    if ($skill === 'speaking') {
+        speaking_migrate();
+        foreach (q('SELECT id, test_set, band, submitted_at FROM speaking_attempts WHERE user_id = ? AND test_type = ? AND official_id IS NULL AND submitted_at IS NOT NULL ORDER BY submitted_at',
+                [$me['id'], $testType])->fetchAll() as $r) $taken[$r['test_set']] = $r;
+    } else
     foreach (q('SELECT test_set, score, submitted_at FROM test_attempts WHERE user_id = ? AND test_type = ? AND section = ? ORDER BY submitted_at',
             [$me['id'], $testType, strtoupper($skill)])->fetchAll() as $r) {
         $taken[$r['test_set']] = $r;   // 같은 세트를 여러 번 봤으면 마지막 것
@@ -70,9 +78,9 @@ student_head('skill', 'Individual Skill Test - SMEAG');
 <?php for ($n = 1; $n <= SET_COUNT; $n++): $t = $taken["$prefix $n"] ?? null; ?>
           <button type="button" class="<?= $kind ?>-btn sk-set"
             title="<?= $t ? 'Last taken ' . h(substr((string)$t['submitted_at'], 0, 10)) : 'Not taken yet' ?>"
-            onclick="location.href='../Courses/Ielts/<?= $kind ?>/<?= $prefix . $n ?>/<?= $skill ?>/<?= $infoFile ?>?single=1'"><?= $prefix ?> <?= $n ?>
+            onclick="location.href='<?= $skill === 'speaking' ? 'speaking.php?kind=' . $kind . '&set=' . $n : '../Courses/Ielts/' . $kind . '/' . $prefix . $n . '/' . $skill . '/' . $infoFile . '?single=1' ?>'"><?= $prefix ?> <?= $n ?>
 <?php if ($t): ?>
-            <span class="sk-badge"><?= $skill === 'writing' ? '✓ Submitted' : '✓ ' . (int)$t['score'] . ' / 40' ?></span>
+            <span class="sk-badge"><?= $skill === 'speaking' ? ($t['band'] !== null ? '✓ Band ' . band_text((float)$t['band']) : '✓ Submitted') : ($skill === 'writing' ? '✓ Submitted' : '✓ ' . (int)$t['score'] . ' / 40') ?></span>
 <?php endif; ?>
           </button>
 <?php endfor; ?>

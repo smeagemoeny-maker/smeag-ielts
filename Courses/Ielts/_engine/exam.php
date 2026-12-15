@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         require_once APP_ROOT . "/includes/official.php";
         unset($_SESSION[$officialKey]);
         try { $oid = official_create($me, $testType, $setLabel); } catch (Throwable $e) { error_log("official: " . $e->getMessage()); $oid = null; }
-        if ($oid) { header("Location: " . $base . "student/official_result.php?id=" . $oid); exit; }
+        if ($oid) { header("Location: " . $base . "student/speaking.php?official=" . $oid); exit; }   // 다음: Speaking (건너뛰면 결과 화면)
     }
     header('Location: ' . ($isSingle ? 'done.php' : NEXT_SECTION[$section]));
     exit;

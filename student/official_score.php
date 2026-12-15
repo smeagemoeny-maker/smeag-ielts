@@ -14,6 +14,7 @@ $row = official_get($id, $me);
 if (!$row) json_out(['ok' => false, 'error' => 'Result not found'], 404);
 if ($row["task{$task}_band"] !== null) json_out(['ok' => true, 'band' => (float)$row["task{$task}_band"]]);
 
+ignore_user_abort(true);   // 화면을 닫거나 다시 불러와도 채점 결과는 저장
 session_write_close();   // 채점은 수십 초 걸림 — 그동안 다른 요청(다른 Task)이 세션 때문에 막히지 않게
 @set_time_limit(120);
 try {

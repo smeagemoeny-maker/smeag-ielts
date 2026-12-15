@@ -1,9 +1,9 @@
 <?php
 // Official Test Practice — 실제 시험처럼 Listening → Reading → Writing 을 한 번에 보고,
-//   Writing 은 AI(Claude) 가 IELTS 기준으로 채점 → 영역별 밴드 + Overall (includes/official.php)
+//   Writing · Speaking 은 AI(Claude) 가 IELTS 공식 채점 기준표로 채점 → 영역별 밴드 + Overall (includes/official.php)
 //   세트를 누르면 Listening 안내 페이지를 ?official=1 로 엶 (Courses/Ielts/_engine/context.php)
 require_once __DIR__ . '/../includes/student_layout.php';
-require_once __DIR__ . '/../includes/official.php';
+require_once __DIR__ . '/../includes/speaking.php';
 $me = require_student();
 
 // 잠금 (includes/official.php 의 OFFICIAL_LOCKED): 비밀번호를 넣기 전에는 잠금 화면만
@@ -63,7 +63,7 @@ student_head('official', 'Official Test Practice - SMEAG');
 .sk-row { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin-bottom: 30px; }
 .sk-row .etest-card { text-decoration: none; min-width: 230px; }
 .sk-set .sk-badge { display: block; font-size: .75rem; font-weight: 600; opacity: .85; margin-top: 2px; }
-.of-how { max-width: 820px; margin: 0 auto 26px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.of-how { max-width: 820px; margin: 0 auto 26px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .of-how div { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px 0 rgba(80, 80, 160, .06); padding: 14px; text-align: center; color: #555; font-size: .9rem; }
 .of-how i { display: block; color: #6c63ff; font-size: 1.4rem; margin-bottom: 6px; }
 .of-how b { display: block; color: #333; margin-bottom: 2px; }
@@ -79,12 +79,13 @@ student_head('official', 'Official Test Practice - SMEAG');
 </style>
 <?php student_resume_box($me); ?>
       <div class="etest-title">Official Test Practice</div>
-      <div class="etest-desc">Take a full IELTS test under real exam conditions: Listening, Reading and Writing in one sitting. Listening and Reading are marked automatically, your Writing is scored by AI against the IELTS band descriptors, and you get a band score for each section and an overall band.</div>
+      <div class="etest-desc">Take a full IELTS test under real exam conditions: Listening, Reading, Writing and Speaking in one sitting. Listening and Reading are marked automatically, your Writing and Speaking are scored by AI against the official IELTS band descriptors, and you get a band score for each skill and an overall band.</div>
 
       <div class="of-how">
         <div><i class="fa-solid fa-headphones"></i><b>Listening</b>About 30 min · 40 questions</div>
         <div><i class="fa-solid fa-book-open-reader"></i><b>Reading</b>60 min · 40 questions</div>
         <div><i class="fa-solid fa-pen"></i><b>Writing</b>60 min · Task 1 + Task 2</div>
+        <div><i class="fa-solid fa-microphone"></i><b>Speaking</b>11-14 min · Parts 1, 2, 3</div>
         <div><i class="fa-solid fa-robot"></i><b>AI band score</b>Each section + overall</div>
       </div>
 
@@ -102,9 +103,9 @@ student_head('official', 'Official Test Practice - SMEAG');
       <div class="etest-<?= $kind ?>-wrap" style="display:block">
         <h3 style="text-align:center;color:#6c63ff;margin:0 0 10px;"><?= $prefix ?> Official Practice Sets</h3>
         <div class="etest-<?= $kind ?>-list">
-<?php for ($n = 1; $n <= SET_COUNT; $n++): $d = $doneSets["$prefix $n"] ?? null; $ov = $d ? official_bands($d)[3] : null; ?>
+<?php for ($n = 1; $n <= SET_COUNT; $n++): $d = $doneSets["$prefix $n"] ?? null; $ov = $d ? official_bands($d, speaking_for_official((int)$d['writing_attempt_id']))[4] : null; ?>
           <button type="button" class="<?= $kind ?>-btn sk-set"
-            onclick="if (confirm('Start the full <?= $prefix ?> <?= $n ?> test now?\n\nListening, Reading and Writing are taken in one go (about 2 hours 30 minutes).')) location.href='../Courses/Ielts/<?= $kind ?>/<?= $prefix . $n ?>/listening/listninginfo.php?official=1'"><?= $prefix ?> <?= $n ?>
+            onclick="if (confirm('Start the full <?= $prefix ?> <?= $n ?> test now?\n\nListening, Reading, Writing and Speaking are taken in one go (about 2 hours 45 minutes).')) location.href='../Courses/Ielts/<?= $kind ?>/<?= $prefix . $n ?>/listening/listninginfo.php?official=1'"><?= $prefix ?> <?= $n ?>
 <?php if ($d): ?>
             <span class="sk-badge">✓ <?= $ov !== null ? 'Band ' . band_text($ov) : 'Taken' ?></span>
 <?php endif; ?>
@@ -120,14 +121,15 @@ student_head('official', 'Official Test Practice - SMEAG');
         <div class="student-empty">No official practice tests yet. Choose a module and a set above to start.</div>
 <?php else: ?>
         <table>
-          <tr><th>Test</th><th>Date</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Overall</th><th></th></tr>
-<?php foreach ($results as $r): [$l, $rd, $w, $o] = official_bands($r); ?>
+          <tr><th>Test</th><th>Date</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Overall</th><th></th></tr>
+<?php foreach ($results as $r): $rs = speaking_for_official((int)$r['writing_attempt_id']); [$l, $rd, $w, $sb, $o] = official_bands($r, $rs); ?>
           <tr>
             <td><?= h($r['test_set']) ?></td>
             <td><?= h(substr((string)$r['submitted_at'], 0, 10)) ?></td>
             <td><?= band_text($l) ?></td>
             <td><?= band_text($rd) ?></td>
             <td><?= $w === null ? '<span style="color:#aaa">Not scored</span>' : band_text($w) ?></td>
+            <td><?= !$rs ? '<span style="color:#aaa">–</span>' : ($sb === null ? '<span style="color:#aaa">Not scored</span>' : band_text($sb)) ?></td>
             <td class="ov"><?= band_text($o) ?></td>
             <td><a href="official_result.php?id=<?= (int)$r['writing_attempt_id'] ?>">View report</a></td>
           </tr>
