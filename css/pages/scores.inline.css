@@ -32,6 +32,10 @@
 .sub-tab.reading { background: #f3eaff; color: #a393fa; }
 .sub-tab.writing { background: #fff4e3; color: #ffb347; }
 .sub-tab.speaking { background: #ffe3e3; color: #ff6b6b; }
+.sub-tab.overall { background: #e3f7ee; color: #2fae74; }
+.scores-table .band { font-weight: 700; color: #6c63ff; }
+.scores-table .muted { color: #aaa; }
+.scores-table .tag { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #f3f0ff; color: #6c63ff; }
 .sub-tab.active, .sub-tab:hover {
     background: linear-gradient(90deg, #6c63ff 60%, #a393fa 100%); color: #fff;
     box-shadow: 0 4px 16px 0 rgba(80, 80, 160, 0.13);
