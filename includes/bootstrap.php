@@ -425,6 +425,10 @@ const ANSWER_FIXES = [
     ]],
     // 18 정답은 £ 없이 숫자만 (£ 는 문제지 빈칸 앞에 이미 있음) — 위 v1 이 이미 돌았어도 다시 고치도록 새 표시
     ['answer-fix-academic22-listening-q18-v2', 'ACADEMIC22', 'Listening', [18 => '1.50']],
+    // SET 23 Listening 24: "3rd term" · "third term" 둘 다 정답 (GENERAL23 Listening 도 같은 정답으로 다시 채점)
+    ['answer-fix-academic23-listening-q24-v1', 'ACADEMIC23', 'Listening', [24 => '3rd term // third term']],
+    // SET 23 Reading 38: '/' 를 그대로 쓴 "work/life balance" 만 정답 ('\/' = 펼치지 않는 '/'; "work life balance"·"work balance" 는 오답)
+    ['answer-fix-academic23-reading-q38-v1', 'ACADEMIC23', 'Reading', [38 => 'work\/life balance']],
 ];
 
 function apply_answer_fixes_once(): void
