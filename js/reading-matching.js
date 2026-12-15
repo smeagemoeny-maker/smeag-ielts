@@ -287,6 +287,7 @@
       + '.mt-zone.mt-over,.mt-zone.mt-target{border:2px solid #1a5bb8;background:#eef4fd}'
       + '.mt-zone.mt-cur{border-color:#1a5bb8}'
       + '.mt-zone .mt-chip{flex:1;border:0;padding:3px 4px;background:none;font-weight:400}'
+      + '.mt-zone .mt-num{flex:none;min-width:20px;padding-right:6px;border-right:1px solid #ccc;font-weight:700;color:#000;text-align:center}'
       + '.mt-zone .mt-x{border:0;background:none;color:#888;font-size:16px;line-height:1;cursor:pointer;padding:0 4px}'
       + '.mt-zone .mt-x:hover{color:#c00}'
       // 그림 속 칸: 그림 기준 % 자리에 겹침 (숨은 입력칸은 diagram-wrap 의 폭 규칙보다 우선해서 크기 0)
@@ -350,7 +351,8 @@
       zones.forEach(z => {
         const i = itemOf(val(z));
         z.el.classList.toggle('mt-empty', i < 0);
-        z.el.innerHTML = i >= 0 ? chip(i) + '<button type="button" class="mt-x" title="Remove">&times;</button>' : String(z.n);
+        // 채운 칸에도 문항 번호를 앞에 보여 줌 (8 · 9 · 10 …)
+        z.el.innerHTML = i >= 0 ? '<span class="mt-num">' + z.n + '</span>' + chip(i) + '<button type="button" class="mt-x" title="Remove">&times;</button>' : String(z.n);
       });
     }
     function set(z, value) {
