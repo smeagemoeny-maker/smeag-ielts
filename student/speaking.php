@@ -116,8 +116,11 @@ const CFG = <?= json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_H
   const support = document.getElementById('support');
   let stream = null, meterTimer = null;
 
+  // confirm() 은 브라우저가 막아 두면 말없이 '취소' → 두 번 눌러 건너뛰기 (첫 번째는 안내만)
   if (skipBtn) skipBtn.onclick = function () {
-    if (confirm('Skip the Speaking test?\n\nYour overall band will be worked out from Listening, Reading and Writing only.')) location.href = CFG.skipUrl;
+    if (skipBtn.dataset.sure) { location.href = CFG.skipUrl; return; }
+    skipBtn.dataset.sure = '1';
+    skipBtn.textContent = 'Click again to skip (overall from L, R, W only)';
   };
   if (!SR || !window.MediaRecorder || !navigator.mediaDevices) {
     support.innerHTML = '<div class="warn"><b>This browser cannot take the Speaking test.</b> Please open this page in Google Chrome or Microsoft Edge on a computer with a microphone.</div>';

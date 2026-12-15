@@ -75,6 +75,16 @@ student_head('official', 'Official Test Practice - SMEAG');
 .of-hist td:first-child, .of-hist th:first-child { text-align: left; }
 .of-hist .ov { font-weight: 800; color: #6c63ff; }
 .of-hist a { color: #6c63ff; font-weight: 600; }
+.of-modal { display: none; position: fixed; inset: 0; background: rgba(30, 27, 75, .45); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+.of-modal.open { display: flex; }
+.of-box { background: #fff; border-radius: 16px; max-width: 420px; width: 100%; padding: 26px 24px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .2); }
+.of-box > i { font-size: 2rem; color: #6c63ff; margin-bottom: 8px; }
+.of-box h3 { margin: 0 0 8px; color: #333; }
+.of-box p { margin: 0 0 20px; color: #666; }
+.of-btns { display: flex; gap: 10px; }
+.of-btns > * { flex: 1; padding: 11px; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; text-decoration: none; text-align: center; }
+.of-no { background: #f1efff; color: #6c63ff; border: 0; }
+.of-go { background: #6c63ff; color: #fff; }
 @media (max-width: 800px) { .of-how { grid-template-columns: repeat(2, 1fr); } }
 </style>
 <?php student_resume_box($me); ?>
@@ -104,8 +114,9 @@ student_head('official', 'Official Test Practice - SMEAG');
         <h3 style="text-align:center;color:#6c63ff;margin:0 0 10px;"><?= $prefix ?> Official Practice Sets</h3>
         <div class="etest-<?= $kind ?>-list">
 <?php for ($n = 1; $n <= SET_COUNT; $n++): $d = $doneSets["$prefix $n"] ?? null; $ov = $d ? official_bands($d, speaking_for_official((int)$d['writing_attempt_id']))[4] : null; ?>
-          <button type="button" class="<?= $kind ?>-btn sk-set"
-            onclick="if (confirm('Start the full <?= $prefix ?> <?= $n ?> test now?\n\nListening, Reading, Writing and Speaking are taken in one go (about 2 hours 45 minutes).')) location.href='../Courses/Ielts/<?= $kind ?>/<?= $prefix . $n ?>/listening/listninginfo.php?official=1'"><?= $prefix ?> <?= $n ?>
+          <button type="button" class="<?= $kind ?>-btn sk-set" onclick="ofStart(this)"
+            data-label="<?= $prefix ?> <?= $n ?>"
+            data-href="../Courses/Ielts/<?= $kind ?>/<?= $prefix . $n ?>/listening/listninginfo.php?official=1"><?= $prefix ?> <?= $n ?>
 <?php if ($d): ?>
             <span class="sk-badge">✓ <?= $ov !== null ? 'Band ' . band_text($ov) : 'Taken' ?></span>
 <?php endif; ?>
@@ -113,6 +124,28 @@ student_head('official', 'Official Test Practice - SMEAG');
 <?php endfor; ?>
         </div>
       </div>
+      <!-- 시작 확인 창: 브라우저 confirm() 은 꺼져 있으면(대화상자 막기 · iframe) 말없이 '취소' 가 되어 아무 일도 안 일어남 → 페이지 안 창으로 -->
+      <div class="of-modal" id="of-modal" onclick="if (event.target === this) ofClose()">
+        <div class="of-box" role="dialog" aria-modal="true" aria-labelledby="of-q">
+          <i class="fa-solid fa-award"></i>
+          <h3 id="of-q">Start the full test now?</h3>
+          <p>Listening, Reading, Writing and Speaking are taken in one go (about 2 hours 45 minutes).</p>
+          <div class="of-btns">
+            <button type="button" class="of-no" onclick="ofClose()">Cancel</button>
+            <a class="of-go" id="of-go" href="#">Start test</a>
+          </div>
+        </div>
+      </div>
+<script>
+function ofStart(btn) {
+  document.getElementById('of-q').textContent = 'Start the full ' + btn.dataset.label + ' test now?';
+  document.getElementById('of-go').href = btn.dataset.href;
+  document.getElementById('of-modal').classList.add('open');
+  document.getElementById('of-go').focus();
+}
+function ofClose() { document.getElementById('of-modal').classList.remove('open'); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ofClose(); });
+</script>
 <?php endif; ?>
 
       <div class="of-hist">
