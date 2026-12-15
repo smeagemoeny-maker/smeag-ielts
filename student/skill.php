@@ -17,6 +17,18 @@ const SKILLS = [
 $kind = isset(SKILL_MODULES[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
 $skill = isset(SKILLS[$_GET['skill'] ?? '']) ? $_GET['skill'] : '';
 
+// Speaking 은 잠금 (includes/official.php 의 OFFICIAL_LOCKED · Official Test Practice 와 같은 비밀번호) → 세트 대신 비밀번호 칸
+$speakingLocked = !official_unlocked();
+$wrongPw = false;
+if ($skill === 'speaking' && $speakingLocked && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (official_try_unlock((string)($_POST['password'] ?? ''))) {
+        header('Location: ?' . http_build_query(['kind' => $kind, 'skill' => 'speaking']));
+        exit;
+    }
+    $wrongPw = true;
+    usleep(800000);   // 연속 추측 늦추기
+}
+
 // 이 학생이 고른 모듈·영역에서 이미 본 세트 (최근 점수 표시)
 $taken = [];
 if ($kind && $skill) {
@@ -43,6 +55,13 @@ student_head('skill', 'Individual Skill Test - SMEAG');
 .sk-row .etest-card.selected small { color: #f3f0ff; }
 .sk-set { position: relative; }
 .sk-set .sk-badge { display: block; font-size: .75rem; font-weight: 600; opacity: .85; margin-top: 2px; }
+.sk-lock { max-width: 420px; margin: 0 auto 30px; background: #fff; border-radius: 16px; box-shadow: 0 2px 12px 0 rgba(80, 80, 160, .08); padding: 30px 28px; text-align: center; }
+.sk-lock i.big { font-size: 2.4rem; color: #6c63ff; margin-bottom: 10px; }
+.sk-lock h3 { margin: 0 0 6px; color: #333; }
+.sk-lock p { margin: 0 0 18px; color: #777; }
+.sk-lock input { width: 100%; box-sizing: border-box; padding: 11px 14px; border: 1px solid #d9d4ff; border-radius: 8px; font-size: 1rem; margin-bottom: 12px; }
+.sk-lock button { width: 100%; background: #6c63ff; color: #fff; border: 0; border-radius: 8px; padding: 11px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.sk-lock .err { color: #b91c1c; margin: -4px 0 12px; }
 </style>
 <?php student_resume_box($me); ?>
       <div class="etest-title">Individual Skill Test</div>
@@ -62,14 +81,27 @@ student_head('skill', 'Individual Skill Test - SMEAG');
       <div class="sk-row">
 <?php foreach (SKILLS as $s => [$icon, , $info]): ?>
         <a class="etest-card<?= $s === $skill ? ' selected' : '' ?>" href="?<?= h(http_build_query(['kind' => $kind, 'skill' => $s])) ?>">
-          <i class="<?= $icon ?>"></i><?= strtoupper($s) ?>
-          <small><?= h($info) ?></small>
+          <i class="<?= $icon ?>"></i><?= strtoupper($s) ?><?= $s === 'speaking' && $speakingLocked ? ' <i class="fa-solid fa-lock" style="font-size:.85em"></i>' : '' ?>
+          <small><?= $s === 'speaking' && $speakingLocked ? 'Locked · password needed' : h($info) ?></small>
         </a>
 <?php endforeach; ?>
       </div>
 <?php endif; ?>
 
-<?php if ($kind && $skill): ?>
+<?php if ($kind && $skill === 'speaking' && $speakingLocked): ?>
+      <div class="sk-lock">
+        <i class="fa-solid fa-lock big"></i>
+        <h3>Speaking is locked</h3>
+        <p>Enter the password to open the Speaking test.</p>
+        <form method="post">
+          <input type="password" name="password" placeholder="Password" autocomplete="off" autofocus required>
+<?php if ($wrongPw): ?>
+          <div class="err">Wrong password. Please try again.</div>
+<?php endif; ?>
+          <button type="submit"><i class="fa-solid fa-unlock"></i> Unlock</button>
+        </form>
+      </div>
+<?php elseif ($kind && $skill): ?>
 <?php [$prefix] = SKILL_MODULES[$kind]; $infoFile = SKILLS[$skill][1]; ?>
       <div class="sk-step"><b>3</b>Choose a test set</div>
       <div class="etest-<?= $kind ?>-wrap" style="display:block">

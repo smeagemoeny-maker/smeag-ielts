@@ -6,7 +6,11 @@
 require_once __DIR__ . '/../includes/student_layout.php';
 require_once __DIR__ . '/../includes/speaking.php';
 $me = require_student();
-if (!official_unlocked()) { header('Location: official.php'); exit; }
+// 잠금: Official 응시면 Official Test Practice 비밀번호 화면, Individual Skill Test 면 Skill Test 의 Speaking 비밀번호 칸으로
+if (!official_unlocked()) {
+    header('Location: ' . (!empty($_GET['official']) ? 'official.php' : 'skill.php?' . http_build_query(['kind' => in_array($_GET['kind'] ?? '', ['academic', 'general'], true) ? $_GET['kind'] : 'academic', 'skill' => 'speaking'])));
+    exit;
+}
 
 $officialId = (int)($_GET['official'] ?? 0);
 if ($officialId) {

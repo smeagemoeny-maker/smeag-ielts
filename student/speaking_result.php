@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../includes/student_layout.php';
 require_once __DIR__ . '/../includes/speaking.php';
 $me = require_login('../');
-if (!official_unlocked()) { header('Location: official.php'); exit; }
+if (!official_unlocked()) { header('Location: skill.php?skill=speaking&kind=academic'); exit; }   // 잠금 → Skill Test 의 비밀번호 칸
 $row = speaking_get((string)($_GET['id'] ?? ''), $me);
 if (!$row || $row['submitted_at'] === null) {
     http_response_code(404);
