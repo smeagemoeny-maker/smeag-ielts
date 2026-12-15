@@ -119,6 +119,30 @@
 
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
+  // 끌어다 놓는 문제 안내문의 "write the correct number …" → "move the correct number …" — js/reading-matching.js 와 같음
+  //   바꾸는 곳: 앞 문제의 마지막 입력칸 다음부터 이 문제의 첫 빈칸 앞까지 (상자 속 글은 빼고)
+  //   — 안내문이 상자 앞이든 뒤든 (GENERAL16 Listening 21-25: 보기 상자 → "Write the correct letter …" → 문항) 다 들어감
+  //   ("next to Questions 24-27" 처럼 안내문 속 문항 번호와 헷갈리지 않게 "Questions n" 제목이 아니라 입력칸으로 나눔)
+  function moveWording(scope, box, first) {
+    if (!scope || !box) return;
+    const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING);   // b 가 a 앞
+    const end = first || box;
+    const top = first && before(box, first) ? first : box;
+    const prev = [...scope.querySelectorAll('input,select,textarea')].filter(el => before(top, el) && !box.contains(el)).pop();
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    const WRITE = /\b([Ww])rite(?=\s+(?:the|them|it|its|your|any|appropriate|correct|letters?|numbers?|words?)\b)/g;   // "write the correct letter" "write them in boxes" "Write your answers in boxes" "Write appropriate numbers" (안내문 속 "Write NO MORE THAN …" 은 그대로)
+    const nodes = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!before(end, n) || end.contains(n)) break;
+      if (box.contains(n) || (prev && !before(n, prev))) continue;
+      nodes.push(n);
+    }
+    nodes.forEach(n => {
+      if (WRITE.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(WRITE, (m, w) => w === "W" ? "Move" : "move");
+      WRITE.lastIndex = 0;
+    });
+  }
+
   // 끌어다 놓는 문제 첫 문항 바로 위에 안내 한 줄 ("Move your answer into the gap.")
   //   첫 빈칸이 있는 줄의 시작(앞의 <br>·블록 다음)을 찾아 그 앞에 넣음. 표 안이면 표 앞에
   function addHint(first) {
@@ -174,6 +198,7 @@
     const inputs = answerInputs(box);
     if (items.length < 3 || !inputs.length) return false;
     addStyle();
+    moveWording(box.closest('.question') || box.closest('.page') || box.parentElement, box, inputs[0]);
     const byVal = new Map(items.map(it => [it.value, it]));
 
     // 새 목록 상자 (원래 상자는 숨김)

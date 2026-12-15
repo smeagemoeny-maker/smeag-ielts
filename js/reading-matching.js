@@ -240,7 +240,7 @@
         if (listening && !outside(box, inputs)) return;
         // 보기가 빈칸보다 적으면 (ACADEMIC22 Listening 36-40: A–C 로 5칸) 같은 보기를 여러 번 씀
         const reuse = /more than once/i.test(instructions(half, box)) || items.length < inputs.length;
-        sets.push({ box: box, items: items, title: titleOf(box, items), letters: true, inputs: inputs, reuse: reuse });
+        sets.push({ box: box, half: half, items: items, title: titleOf(box, items), letters: true, inputs: inputs, reuse: reuse });
       });
       if (listening) return;
       // 2) 글자 없는 낱말 상자 — 안내문이 "from the box / list of words" 일 때만
@@ -256,7 +256,7 @@
         const ls = lines(box);
         if (ls.length && WORD_TITLE.test(ls[0])) title = ls[0];
         const items = parseWords(box);
-        sets.push({ box: box, items: items, title: title, letters: !!items[0].roman, inputs: inputs, reuse: /more than once/i.test(ins) });
+        sets.push({ box: box, half: half, items: items, title: title, letters: !!items[0].roman, inputs: inputs, reuse: /more than once/i.test(ins) });
       });
     });
     return sets;
@@ -300,6 +300,7 @@
   function setup(s) {
     const { box, items, inputs, reuse, letters, title } = s;
     addStyle();
+    moveWording(s.half, box, inputs.slice().sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)[0]);
     const key = v => clean(String(v || '')).toLowerCase();
     const count = new Map();   // 같은 낱말이 상자에 두 번 있으면 (ACADEMIC17 "estimate") 두 칸까지
     items.forEach(it => count.set(key(it.value), (count.get(key(it.value)) || 0) + 1));
@@ -311,7 +312,9 @@
     box.style.display = 'none';
     const itemsEl = list.querySelector('.mt-items');
     // 문제지 상자에 data-cols="3" 이 있으면 보기를 여러 칸으로 (ACADEMIC22 Reading 7-13: A–R 18개를 원래 그림처럼 3칸)
-    const cols = parseInt(box.dataset.cols || box.querySelector('[data-cols]')?.dataset.cols, 10);
+    const setCols = parseInt(box.dataset.cols || box.querySelector('[data-cols]')?.dataset.cols, 10);
+    // 지정이 없으면: 글자 보기 7개 이상이고 보기 글이 짧으면 (40자 이하) 자동으로 2칸 — 긴 문장 보기는 1칸 유지. data-cols="1" 로 끌 수 있음
+    const cols = setCols || (letters && items.length >= 7 && items.every(it => clean(String(it.text || '')).length <= 40) ? 2 : 1);
     if (cols > 1) { itemsEl.classList.add('mt-cols'); itemsEl.style.setProperty('--cols', cols); }
 
     const zones = inputs.map(inp => {
@@ -434,11 +437,36 @@
     render();
   }
 
+  // 끌어다 놓는 문제 안내문의 "write the correct letter …" → "move the correct letter …" — js/reading-headings.js 와 같음
+  //   바꾸는 곳: 앞 문제의 마지막 입력칸 다음부터 이 문제의 첫 빈칸 앞까지 (상자 속 글은 빼고)
+  //   — 안내문이 상자 앞이든 뒤든 (GENERAL16 Listening 21-25: 보기 상자 → "Write the correct letter …" → 문항) 다 들어감
+  //   ("next to Questions 24-27" 처럼 안내문 속 문항 번호와 헷갈리지 않게 "Questions n" 제목이 아니라 입력칸으로 나눔)
+  function moveWording(scope, box, first) {
+    if (!scope || !box) return;
+    const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING);   // b 가 a 앞
+    const end = first || box;
+    const top = first && before(box, first) ? first : box;
+    const prev = [...scope.querySelectorAll('input,select,textarea')].filter(el => before(top, el) && !box.contains(el)).pop();
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    const WRITE = /\b([Ww])rite(?=\s+(?:the|them|it|its|your|any|appropriate|correct|letters?|numbers?|words?)\b)/g;   // "write the correct letter" "write them in boxes" "Write your answers in boxes" "Write appropriate numbers" (안내문 속 "Write NO MORE THAN …" 은 그대로)
+    const nodes = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!before(end, n) || end.contains(n)) break;
+      if (box.contains(n) || (prev && !before(n, prev))) continue;
+      nodes.push(n);
+    }
+    nodes.forEach(n => {
+      if (WRITE.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(WRITE, (m, w) => w === "W" ? "Move" : "move");
+      WRITE.lastIndex = 0;
+    });
+  }
+
   // 끌어다 놓는 문제 첫 문항 바로 위에 안내 한 줄 ("Move your answer into the gap.") — js/reading-headings.js 와 같음
   //   첫 빈칸이 있는 줄의 시작(앞의 <br>·블록 다음)을 찾아 그 앞에 넣음. 표 안이면 표 앞에
   function addHint(first) {
     if (!first || !first.parentNode) return;
-    let at = first.closest('table') || first.closest('.diagram-wrap') || first;   // 그림 속 칸이면 그림 앞에 (안에 넣으면 칸 자리가 밀림)
+    // data-hint-before 가 붙은 문항 묶음 (두 칸 격자 등) 이면 묶음 앞에 (칸 안에 넣으면 줄이 어긋남)
+    let at = first.closest('[data-hint-before]') || first.closest('table') || first.closest('.diagram-wrap') || first;   // 그림 속 칸이면 그림 앞에 (안에 넣으면 칸 자리가 밀림)
     if (at === first) {
       const BLOCK = /^(BR|DIV|P|TABLE|UL|OL|LI|H\d|CENTER)$/;
       while (at.previousSibling && !(at.previousSibling.nodeType === 1 && BLOCK.test(at.previousSibling.tagName))) at = at.previousSibling;

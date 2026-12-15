@@ -30,6 +30,7 @@
       + '.map-spot.map-over,.map-spot.map-target{border:2px solid #1a5bb8;background:#eef4fd}'
       + '.map-items{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:34px;margin:6px 0 10px;padding:8px 10px;border:1px solid #000;max-width:700px}'
       + '.map-items.map-over{background:#f3f7fd}'
+      + '.map-items.map-cols{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));align-items:stretch}'
       + '.map-card{display:inline-flex;gap:6px;align-items:baseline;padding:5px 10px;border:1px solid #8a8a8a;border-radius:3px;background:#fff;cursor:grab;user-select:none;color:#000;line-height:1.3}'
       + '.map-card:hover{border-color:#1a5bb8;background:#f3f7fd}'
       + '.map-card.map-picked{outline:2px solid #1a5bb8;background:#e7f0fc}'
@@ -63,6 +64,10 @@
       wrap.appendChild(it.inp);
     });
     itemsEl.innerHTML = '';
+    // 카드가 7개 이상이고 짧으면 (40자 이하) 2칸 (data-cols 로 지정·끄기 가능). 놓은 카드 자리는 비워 둬서 다른 카드가 밀리지 않게
+    const setCols = parseInt(wrap.dataset.cols || itemsEl.dataset.cols, 10);
+    const cols = setCols || (items.length >= 7 && items.every(it => it.text.length <= 40) ? 2 : 1);
+    if (cols > 1) { itemsEl.classList.add('map-cols'); itemsEl.style.setProperty('--cols', cols); }
 
     const val = it => it.inp.value.trim().toUpperCase();
     const spotOf = it => spots.find(s => s.v === val(it)) || null;
@@ -70,7 +75,7 @@
     const card = it => '<span class="map-card" draggable="true" data-n="' + it.n + '"><b>' + it.n + '</b><span>' + esc(it.text) + '</span></span>';
 
     function render() {
-      itemsEl.innerHTML = items.filter(it => !spotOf(it)).map(card).join('');
+      itemsEl.innerHTML = (cols > 1 ? items.map(it => spotOf(it) ? '<span></span>' : card(it)) : items.filter(it => !spotOf(it)).map(card)).join('');
       spots.forEach(s => {
         const it = itemAt(s);
         s.el.classList.toggle('map-empty', !it);
