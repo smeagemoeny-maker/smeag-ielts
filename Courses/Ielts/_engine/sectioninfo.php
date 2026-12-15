@@ -14,7 +14,7 @@ tw_head(ucfirst($section) . ' Test Instructions');
       <p class="text-gray-700 mb-2">⏰ <strong>Test Duration:</strong> <?= $min ?> minutes</p>
       <h3 class="text-lg font-semibold text-purple-600 mt-4">Important Notes:</h3>
       <ul class="list-disc pl-6 text-gray-700 space-y-2">
-        <li>After <strong class="text-purple-600"><?= $min ?> minutes</strong>, your answers are submitted automatically<?= $isSingle ? ' and your result is shown' : ($section === 'writing' ? ' and the test ends' : ' and the test proceeds to the next section') ?>.</li>
+        <li>After <strong class="text-purple-600"><?= $min ?> minutes</strong>, your answers are submitted automatically<?= $isSingle ? ' and your result is shown' : ($section === 'writing' ? ($isOfficial ? ' and your Writing is scored by AI' : ' and the test ends') : ' and the test proceeds to the next section') ?>.</li>
 <?php if ($isSingle): ?>
         <li>This is an <strong class="text-purple-600">Individual Skill Test</strong>: only the <?= ucfirst($section) ?> section is taken.</li>
 <?php endif; ?>

@@ -2,6 +2,10 @@
 // 학생용 Listening 안내 (연습문제 페이지 없음 → 바로 시험으로)
 require __DIR__ . '/context.php';
 $isSingle = set_single_mode($singleKey);   // Individual Skill Test 면 Listening 만 보고 끝
+// Official Test Practice 는 잠겨 있으면 (includes/official.php) 켜지 않음 → 보통 전체 시험으로
+require_once APP_ROOT . "/includes/official.php";
+if (($_GET["official"] ?? "") === "1" && official_unlocked()) $_SESSION[$officialKey] = true; else unset($_SESSION[$officialKey]);
+$isOfficial = !$isSingle && !empty($_SESSION[$officialKey]);
 tw_head('Listening Test Instructions');
 ?>
 <main class="container mx-auto flex-grow p-6">
@@ -18,6 +22,9 @@ tw_head('Listening Test Instructions');
           <li>When the audio ends, you will have <strong class="text-purple-600">2 minutes</strong> to check your answers. Then your answers are submitted automatically<?= $isSingle ? ' and your result is shown' : ' and the test moves on to Reading' ?>.</li>
 <?php if ($isSingle): ?>
           <li>This is an <strong class="text-purple-600">Individual Skill Test</strong>: only the Listening section is taken.</li>
+<?php endif; ?>
+<?php if ($isOfficial): ?>
+          <li>This is an <strong class="text-purple-600">Official Test Practice</strong>: take Listening, Reading and Writing in one go, like the real test. When you finish Writing, your Writing is scored by AI and you get band scores for each section and an overall band.</li>
 <?php endif; ?>
           <li>If the computer shuts down (e.g. a power cut), log in again and click <strong class="text-purple-600">Resume Test</strong> on the home page. Your answers are kept and the audio continues from where it stopped.</li>
           <li>Test your audio volume below before starting.</li>

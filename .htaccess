@@ -1,7 +1,8 @@
 # Apache (mod_rewrite) 용 — router.php 와 같은 규칙
 RewriteEngine On
 
-RewriteRule ^(data|db|includes)(/|$) - [F,L]
+RewriteRule ^(data|db|includes|vendor)(/|$) - [F,L]
+RewriteRule ^composer\.(json|lock)$ - [F,L]
 RewriteRule (^|/)_engine/ - [F,L]
 
 # 세트별 실제 파일이 있으면 그대로

@@ -7,6 +7,7 @@ const STUDENT_MENU = [
     'home'     => ['index.php', 'fa-solid fa-table-columns', 'Home'],
     'etest'    => ['etest.php', 'fa-solid fa-book', 'English TEST'],
     'skill'    => ['skill.php', 'fa-solid fa-bullseye', 'Individual Skill Test'],
+    'official' => ['official.php', 'fa-solid fa-award', 'Official Test Practice'],
     'schedule' => ['schedule.php', 'fa-solid fa-chart-bar', 'Schedule'],
     'scores'   => ['scores.php', 'fa-solid fa-graduation-cap', 'Scores'],
 ];

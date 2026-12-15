@@ -8,7 +8,7 @@ $__root = dirname(__DIR__);
 $__path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 
 // 내부 폴더·숨김 파일 차단
-if (preg_match('#^/(data|db|includes|api|uploads)(/|$)|/_engine(/|$)|/\.|\.\.#', $__path)) {
+if (preg_match('#^/(data|db|includes|api|uploads|vendor)(/|$)|/_engine(/|$)|/\.|\.\.#', $__path)) {
     http_response_code(403);
     exit('Forbidden');
 }

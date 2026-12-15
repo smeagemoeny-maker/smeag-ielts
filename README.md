@@ -34,6 +34,18 @@ Vercel 프로젝트 → Settings → Environment Variables (Production·Preview 
 값이 빠져 있으면 사이트에 "서버 설정이 필요합니다" 안내가 뜸. 로그인 세션도 DB(`sessions` 테이블)에 저장됨.
 Supabase 테이블에는 RLS 를 켜 두어 공개 API 키로는 읽을 수 없음 (PHP 서버만 접근).
 
+## Official Test Practice (AI 채점)
+
+학생 메뉴 **Official Test Practice** (`student/official.php`): 세트를 고르면 Listening → Reading → Writing 을 한 번에 보고,
+Writing 제출 뒤 `student/official_result.php` 에서 영역별 밴드 + Overall(L·R·W 평균, Speaking 없음)을 보여 줌.
+
+- Listening · Reading: 정답표 채점(0-40) → 밴드 환산 (`includes/official.php` 의 환산표)
+- Writing: Claude API(`claude-opus-5-5`)가 Task 1 · Task 2 를 IELTS 4개 기준(TA/TR · CC · LR · GRA)으로 채점 + 피드백. Task 1 그래프 그림도 같이 보냄
+- 결과는 `official_results` 테이블 (처음 쓸 때 자동 생성). 한 번 채점한 Task 는 다시 부르지 않음
+- 필요한 것: `composer install` (anthropic-ai/sdk) + 환경변수 `ANTHROPIC_API_KEY` (Vercel: Settings → Environment Variables, Production·Preview). Vercel 은 `composer.json` 을 보고 배포 때 자동 설치
+- 없으면 결과 화면에 "AI scoring is not set up" 이 뜨고 L·R 밴드만 나옴 (Writing 은 나중에 "Try again")
+- **지금은 잠겨 있음**: 메뉴를 누르면 비밀번호 화면 (로그인 세션 동안 한 번만 입력). 비밀번호는 SHA-256 으로만 저장 (`includes/official.php` 의 `OFFICIAL_PASSWORD_SHA256`). 잠금 해제: `OFFICIAL_LOCKED = false`
+
 ## 레거시 데이터 이관 (원본 MySQL `smeag_etest` → Supabase)
 
 1. 원본 19개 테이블을 Supabase 의 `ielts_legacy` 스키마에 그대로 복사 (원본 보존용, RLS 켬·공개 키 접근 없음)

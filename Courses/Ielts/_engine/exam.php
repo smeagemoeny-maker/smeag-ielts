@@ -66,6 +66,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     unset($_SESSION[$sessKey]);
     draft_q("DELETE FROM exam_drafts WHERE $draftWhere", $draftKey);
+    // Official Test Practice: Writing 까지 끝나면 AI 채점 결과 화면으로
+    if ($section === "writing" && $isOfficial) {
+        require_once APP_ROOT . "/includes/official.php";
+        unset($_SESSION[$officialKey]);
+        try { $oid = official_create($me, $testType, $setLabel); } catch (Throwable $e) { error_log("official: " . $e->getMessage()); $oid = null; }
+        if ($oid) { header("Location: " . $base . "student/official_result.php?id=" . $oid); exit; }
+    }
     header('Location: ' . ($isSingle ? 'done.php' : NEXT_SECTION[$section]));
     exit;
 }

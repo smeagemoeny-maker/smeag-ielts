@@ -29,6 +29,11 @@ const NEXT_SECTION = ['listening' => '../reading/readinginfo.php', 'reading' => 
 //   안내 페이지를 ?single=1 로 열면 켜지고, 그냥 열면(전체 시험) 꺼짐. 응시 화면·끝 화면은 세션 값을 봄
 $singleKey = "single_skill_{$setName}_$section";
 $isSingle = !empty($_SESSION[$singleKey]);
+// Official Test Practice (student/official.php): 전체 시험 L → R → W, Writing 제출 뒤 AI 채점 결과 화면 (includes/official.php)
+//   Listening 안내 페이지를 ?official=1 로 열면 켜지고, 그냥 열면 꺼짐
+$officialKey = "official_test_$setName";
+$isOfficial = !empty($_SESSION[$officialKey]) && !$isSingle;
+
 function set_single_mode(string $key): bool
 {
     $on = ($_GET['single'] ?? '') === '1';

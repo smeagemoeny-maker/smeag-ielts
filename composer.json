@@ -1,0 +1,13 @@
+{
+    "name": "smeag/ielts-etest",
+    "description": "SMEAG IELTS e-Test",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "anthropic-ai/sdk": "^1.5",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}
