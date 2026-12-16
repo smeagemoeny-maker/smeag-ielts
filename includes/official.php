@@ -218,6 +218,84 @@ function official_descriptors(string $name): string
 }
 
 /**
+ * AI 에게 채점을 맡기고 JSON(스키마대로) 을 받음. Writing · Speaking 공통. 실패하면 RuntimeException (화면에 보여 줄 문장)
+ *   서버 환경변수로 어느 AI 를 쓸지 정함 (키는 코드에 넣지 않음):
+ *     ANTHROPIC_API_KEY 가 있으면 Claude (OFFICIAL_MODEL)
+ *     없고 OPENAI_API_KEY 가 있으면 OpenAI (OPENAI_MODEL, 기본 gpt-4o — TOEFL 사이트와 같은 키를 쓸 수 있음)
+ *   $parts: ['type' => 'text', 'text' => …] 또는 ['type' => 'image', 'mime' => …, 'data' => base64]
+ *   $what:  오류 문장에 쓸 말 ('answer' / 'test')
+ *   Vercel 함수는 60초에 끊기므로 55초 안에 끝나지 않으면 실패 → 학생이 "Try again"
+ */
+function ai_score_json(string $system, array $parts, array $schema, string $name, string $what): array
+{
+    if (is_file(APP_ROOT . '/vendor/autoload.php')) require_once APP_ROOT . '/vendor/autoload.php';
+    $anthropicKey = trim((string)getenv('ANTHROPIC_API_KEY'));
+    $openaiKey = trim((string)getenv('OPENAI_API_KEY'));
+    if ($anthropicKey === '' && $openaiKey === '') {
+        throw new RuntimeException('AI scoring is not set up on the server yet (no ANTHROPIC_API_KEY or OPENAI_API_KEY).');
+    }
+    if (!class_exists(\GuzzleHttp\Client::class) || ($anthropicKey !== '' && !class_exists(\Anthropic\Client::class))) {
+        throw new RuntimeException('AI scoring is not installed on the server yet (run "composer install").');
+    }
+    $busy = 'The AI scoring service is busy or unavailable. Please try again in a minute.';
+    $refused = "The AI could not score this $what. Please ask your teacher to score it.";
+
+    if ($anthropicKey !== '') {
+        $content = array_map(fn($p) => $p['type'] === 'image'
+            ? ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => $p['mime'], 'data' => $p['data']]]
+            : ['type' => 'text', 'text' => $p['text']], $parts);
+        try {
+            $client = new \Anthropic\Client(requestOptions: [
+                'transporter' => new \GuzzleHttp\Client(['timeout' => 55.0]),
+                'maxRetries' => 0,
+            ]);
+            // 거절(refusal) 되면 서버가 다른 모델로 다시 시도 (server-side fallback, beta)
+            $msg = $client->beta->messages->create(
+                model: OFFICIAL_MODEL,
+                maxTokens: 16000,
+                system: $system,
+                messages: [['role' => 'user', 'content' => $content]],
+                outputConfig: ['effort' => 'medium', 'format' => ['type' => 'json_schema', 'schema' => $schema]],
+                betas: ['server-side-fallback-2026-07-01'],
+                fallbacks: [['model' => 'claude-opus-4-8']],
+            );
+        } catch (\Throwable $e) {
+            error_log("AI scoring (Claude, $name): " . $e->getMessage());
+            throw new RuntimeException($busy);
+        }
+        if (($msg->stopReason ?? '') === 'refusal') throw new RuntimeException($refused);
+        $data = null;
+        foreach ($msg->content as $block) {
+            if ($block->type === 'text') { $data = json_decode($block->text, true); break; }
+        }
+    } else {
+        // OpenAI Chat Completions + Structured Outputs (json_schema, strict). 그림은 data URL 로
+        $content = array_map(fn($p) => $p['type'] === 'image'
+            ? ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $p['mime'] . ';base64,' . $p['data']]]
+            : ['type' => 'text', 'text' => $p['text']], $parts);
+        try {
+            $res = (new \GuzzleHttp\Client(['timeout' => 55.0]))->post('https://api.openai.com/v1/chat/completions', [
+                'headers' => ['Authorization' => 'Bearer ' . $openaiKey],
+                'json' => [
+                    'model' => trim((string)getenv('OPENAI_MODEL')) ?: 'gpt-4o',
+                    'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $content]],
+                    'response_format' => ['type' => 'json_schema', 'json_schema' => ['name' => $name, 'strict' => true, 'schema' => $schema]],
+                ],
+            ]);
+            $body = json_decode((string)$res->getBody(), true);
+        } catch (\Throwable $e) {
+            error_log("AI scoring (OpenAI, $name): " . $e->getMessage());
+            throw new RuntimeException($busy);
+        }
+        $m = $body['choices'][0]['message'] ?? [];
+        if (!empty($m['refusal'])) throw new RuntimeException($refused);
+        $data = is_string($m['content'] ?? null) ? json_decode($m['content'], true) : null;
+    }
+    if (!is_array($data)) throw new RuntimeException('The AI returned an unreadable result. Please try again.');
+    return $data;
+}
+
+/**
  * Task 하나 채점 → ['band' => float, 'result' => array]. 실패하면 RuntimeException (화면에 보여 줄 문장)
  */
 function official_score_task(array $row, int $task): array
@@ -231,17 +309,12 @@ function official_score_task(array $row, int $task): array
             'corrections' => [], 'words' => 0]];
     }
 
-    if (is_file(APP_ROOT . '/vendor/autoload.php')) require_once APP_ROOT . '/vendor/autoload.php';
-    if (!class_exists(\Anthropic\Client::class)) {
-        throw new RuntimeException('AI scoring is not installed on the server yet (run "composer install").');
-    }
-
     $general = str_contains($row['test_type'], 'GENERAL');
     $prompt = writing_prompt($row['test_type'], $row['test_set'], $task);
     $content = [];
     foreach ($prompt['images'] as $file) {
         $mime = match (strtolower(pathinfo($file, PATHINFO_EXTENSION))) { 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', default => 'image/jpeg' };
-        $content[] = ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => $mime, 'data' => base64_encode((string)file_get_contents($file))]];
+        $content[] = ['type' => 'image', 'mime' => $mime, 'data' => base64_encode((string)file_get_contents($file))];
     }
     $content[] = ['type' => 'text', 'text' =>
         'Module: IELTS ' . ($general ? 'General Training' : 'Academic') . " — Writing Task $task\n"
@@ -251,35 +324,8 @@ function official_score_task(array $row, int $task): array
     // 공식 채점 기준표 (Task 1 / Task 2 따로) 를 system 에 같이 넣음
     $system = OFFICIAL_SYSTEM . "\n\n<band_descriptors>\n" . official_descriptors("writing_task$task") . "</band_descriptors>";
 
-    try {
-        // ANTHROPIC_API_KEY (서버 환경변수). Vercel 함수는 60초에 끊기므로 55초 안에 끝나지 않으면 실패 → 학생이 "Try again"
-        $client = new \Anthropic\Client(requestOptions: [
-            'transporter' => new \GuzzleHttp\Client(['timeout' => 55.0]),
-            'maxRetries' => 0,
-        ]);
-        // 거절(refusal) 되면 서버가 다른 모델로 다시 시도 (server-side fallback, beta)
-        $msg = $client->beta->messages->create(
-            model: OFFICIAL_MODEL,
-            maxTokens: 16000,
-            system: $system,
-            messages: [['role' => 'user', 'content' => $content]],
-            outputConfig: ['effort' => 'medium', 'format' => ['type' => 'json_schema', 'schema' => OFFICIAL_SCHEMA]],
-            betas: ['server-side-fallback-2026-07-01'],
-            fallbacks: [['model' => 'claude-opus-4-8']],
-        );
-    } catch (\Throwable $e) {
-        error_log('official AI scoring: ' . $e->getMessage());
-        if (!getenv("ANTHROPIC_API_KEY")) throw new RuntimeException("AI scoring is not set up on the server yet (ANTHROPIC_API_KEY is missing).");
-        throw new RuntimeException('The AI scoring service is busy or unavailable. Please try again in a minute.');
-    }
-    if (($msg->stopReason ?? '') === 'refusal') {
-        throw new RuntimeException('The AI could not score this answer. Please ask your teacher to score it.');
-    }
-    $data = null;
-    foreach ($msg->content as $block) {
-        if ($block->type === 'text') { $data = json_decode($block->text, true); break; }
-    }
-    if (!is_array($data) || !isset($data['task'], $data['coherence'], $data['lexical'], $data['grammar'])) {
+    $data = ai_score_json($system, $content, OFFICIAL_SCHEMA, 'ielts_writing_score', 'answer');
+    if (!isset($data['task'], $data['coherence'], $data['lexical'], $data['grammar'])) {
         throw new RuntimeException('The AI returned an unreadable result. Please try again.');
     }
     $sum = 0;

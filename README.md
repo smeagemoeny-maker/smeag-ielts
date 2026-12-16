@@ -42,7 +42,7 @@ Writing → Speaking 뒤 `student/official_result.php` 에서 영역별 밴드 +
 - Listening · Reading: 정답표 채점(0-40) → 밴드 환산 (`includes/official.php` 의 환산표)
 - Writing: Claude API(`claude-opus-5-5`)가 Task 1 · Task 2 를 IELTS 4개 기준(TA/TR · CC · LR · GRA)으로 채점 + 피드백. Task 1 그래프 그림도 같이 보냄
 - 결과는 `official_results` 테이블 (처음 쓸 때 자동 생성). 한 번 채점한 Task 는 다시 부르지 않음
-- 필요한 것: `composer install` (anthropic-ai/sdk) + 환경변수 `ANTHROPIC_API_KEY` (Vercel: Settings → Environment Variables, Production·Preview). Vercel 은 `composer.json` 을 보고 배포 때 자동 설치
+- 필요한 것: `composer install` (anthropic-ai/sdk) + 환경변수 `ANTHROPIC_API_KEY` (Claude) 또는 `OPENAI_API_KEY` (OpenAI, 모델은 `OPENAI_MODEL`, 기본 gpt-4o — 둘 다 있으면 Claude) (Vercel: Settings → Environment Variables, Production·Preview). Vercel 은 `composer.json` 을 보고 배포 때 자동 설치
 - 없으면 결과 화면에 "AI scoring is not set up" 이 뜨고 L·R 밴드만 나옴 (Writing 은 나중에 "Try again")
 - **지금은 잠겨 있음**: 메뉴를 누르면 비밀번호 화면 (로그인 세션 동안 한 번만 입력). 비밀번호는 SHA-256 으로만 저장 (`includes/official.php` 의 `OFFICIAL_PASSWORD_SHA256`). 잠금 해제: `OFFICIAL_LOCKED = false`
 - 채점 기준: IELTS 공식 공개 Band Descriptors (`includes/descriptors/` — writing_task1 · writing_task2 · speaking) 를 그대로 AI 에 줌

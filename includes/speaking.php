@@ -163,39 +163,11 @@ function speaking_score(array $row): array
             'corrections' => [], 'better_answers' => []]];
     }
 
-    if (is_file(APP_ROOT . '/vendor/autoload.php')) require_once APP_ROOT . '/vendor/autoload.php';
-    if (!class_exists(\Anthropic\Client::class)) {
-        throw new RuntimeException('AI scoring is not installed on the server yet (run "composer install").');
-    }
     $system = SPEAKING_SYSTEM . "\n\n<band_descriptors>\n" . official_descriptors('speaking') . "</band_descriptors>";
-    try {
-        // Writing 채점과 같음: 55초 안에 끝나지 않으면 실패 → "Try again" (Vercel 60초 제한)
-        $client = new \Anthropic\Client(requestOptions: [
-            'transporter' => new \GuzzleHttp\Client(['timeout' => 55.0]),
-            'maxRetries' => 0,
-        ]);
-        $msg = $client->beta->messages->create(
-            model: OFFICIAL_MODEL,
-            maxTokens: 16000,
-            system: $system,
-            messages: [['role' => 'user', 'content' => "IELTS Speaking test (Parts 1, 2 and 3).\n\n" . implode("\n\n", $lines)]],
-            outputConfig: ['effort' => 'medium', 'format' => ['type' => 'json_schema', 'schema' => SPEAKING_SCHEMA]],
-            betas: ['server-side-fallback-2026-07-01'],
-            fallbacks: [['model' => 'claude-opus-4-8']],
-        );
-    } catch (\Throwable $e) {
-        error_log('speaking AI scoring: ' . $e->getMessage());
-        if (!getenv('ANTHROPIC_API_KEY')) throw new RuntimeException('AI scoring is not set up on the server yet (ANTHROPIC_API_KEY is missing).');
-        throw new RuntimeException('The AI scoring service is busy or unavailable. Please try again in a minute.');
-    }
-    if (($msg->stopReason ?? '') === 'refusal') {
-        throw new RuntimeException('The AI could not score this test. Please ask your teacher to score it.');
-    }
-    $data = null;
-    foreach ($msg->content as $block) {
-        if ($block->type === 'text') { $data = json_decode($block->text, true); break; }
-    }
-    if (!is_array($data) || !isset($data['fluency'], $data['lexical'], $data['grammar'], $data['pronunciation'])) {
+    // Claude 또는 OpenAI (includes/official.php 의 ai_score_json — 서버에 있는 키로 정함)
+    $data = ai_score_json($system, [['type' => 'text', 'text' => "IELTS Speaking test (Parts 1, 2 and 3).\n\n" . implode("\n\n", $lines)]],
+        SPEAKING_SCHEMA, 'ielts_speaking_score', 'test');
+    if (!isset($data['fluency'], $data['lexical'], $data['grammar'], $data['pronunciation'])) {
         throw new RuntimeException('The AI returned an unreadable result. Please try again.');
     }
     $sum = 0;
